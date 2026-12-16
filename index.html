@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><title>TTS zone map, 2006 and 2022</title>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>TTS zone map</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <script>
 const CARTO_KEY = "cb1_3vjb_2_457062ad97692c82026e4a7c";
@@ -676,10 +676,12 @@ input[type=text],select{width:100%;margin-bottom:6px}button{cursor:pointer}
 table{border-collapse:collapse;width:100%}td{border-bottom:1px solid var(--line);padding:3px 0;vertical-align:top}
 .y6{color:var(--a)}.y22{color:var(--b)}
 @media(max-width:650px){body{flex-direction:column}aside{width:auto;height:45%;border:0}}
+.zl{width:0!important;height:0!important}.zl span{position:absolute;transform:translate(-50%,-50%);font:bold 12px system-ui,sans-serif;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;white-space:nowrap}
 </style></head><body>
 <aside><h1>TTS zone map</h1>
 <label class="y6"><input type="checkbox" id="c2006"> <b>2006 zones</b> (red)</label><br>
 <label class="y22"><input type="checkbox" id="c2022" checked> <b>2022 zones</b> (blue)</label>
+<p><button id="clear">Clear search and highlights</button></p>
 <h2>Find an address</h2><input type="text" id="addr" placeholder="100 Queen St W, Toronto, then Enter"><div id="ah"></div>
 <h2>Find zones by attribute</h2><select id="yr"><option value="2022">2022 zones</option><option value="2006">2006 zones</option></select><select id="fld"></select>
 <input type="text" id="val" placeholder="Value, then Enter" list="vals"><datalist id="vals"></datalist><div id="fh"></div>
@@ -10263,6 +10265,17 @@ function at(p){const on=Object.keys(D).filter(y=>$("c"+y).checked),h=[];
  on.forEach(y=>D[y].features.forEach(f=>{if(inside(f,p))h.push([y,f])}));show(h);
  $("info").innerHTML=h.map(a=>table(...a)).join("")||"<p>No zone here in the layers you have turned on.</p>"}
 map.on("click",e=>at(e.latlng));
+const hint=$("info").innerHTML,labels=L.layerGroup().addTo(map),ID={2006:"gta06",2022:"TTS2022"};
+function spot(f){const g=f.geometry,y=f.b.getCenter().lat;let best,w=-1;
+ (g.type=="Polygon"?[g.coordinates]:g.coordinates).forEach(P=>{const x=[];
+  P.forEach(r=>{for(let i=0,j=r.length-1;i<r.length;j=i++){const[a,b]=r[i],[c,d]=r[j];if(b>y!=d>y)x.push((c-a)*(y-b)/(d-b)+a)}});
+  x.sort((a,b)=>a-b);for(let i=0;i+1<x.length;i+=2)if(x[i+1]-x[i]>w){w=x[i+1]-x[i];best=[y,(x[i]+x[i+1])/2]}});
+ return best||f.b.getCenter()}
+function label(){labels.clearLayers();if(map.getZoom()<13)return;const v=map.getBounds();
+ for(const y in D)if($("c"+y).checked)D[y].features.forEach(f=>{if(!v.intersects(f.b))return;f.at=f.at||spot(f);
+  L.marker(f.at,{interactive:false,keyboard:false,icon:L.divIcon({className:"zl",html:`<span style="color:${color[y]};margin-top:${y==2006?-8:8}px">${esc(f.properties[ID[y]])}</span>`})}).addTo(labels)})}
+map.on("moveend",label);for(const y in D)$("c"+y).addEventListener("change",label);
+$("clear").onclick=()=>{sel.clearLayers();if(pin)pin.remove();["addr","val"].forEach(i=>$(i).value="");["ah","fh"].forEach(i=>$(i).textContent="");$("info").innerHTML=hint};
 function fields(){const y=$("yr").value;$("fld").innerHTML=Object.keys(D[y].features[0].properties).map(k=>`<option value="${k}">${esc(N[k]||k)}</option>`).join("");values()}
 function values(){const y=$("yr").value,k=$("fld").value;$("val").value="";$("fh").innerHTML="";
  $("vals").innerHTML=[...new Set(D[y].features.map(f=>String(f.properties[k]??"")))].sort((a,b)=>a.localeCompare(b,"en",{numeric:true})).map(v=>`<option value="${esc(v)}">`).join("")}
